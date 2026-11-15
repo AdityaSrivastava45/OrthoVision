@@ -1,0 +1,11 @@
+base_config: baseline_dinov2.yaml
+experiment:
+  name: experiment_a_mean
+training:
+  checkpoint_dir: experiments/checkpoints/experiment_a
+split:
+  output_dir: experiments/splits/experiment_a
+output:
+  predictions_dir: experiments/predictions/experiment_a
+preprocessing:
+  planes: [Sagittal]

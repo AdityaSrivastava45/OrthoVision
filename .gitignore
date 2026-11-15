@@ -1,0 +1,20 @@
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ipynb_checkpoints/
+.mypy_cache/
+.ruff_cache/
+
+# Local MRI / reports — never commit patient data
+data/raw/*
+!data/raw/.gitkeep
+data/external/
+outputs/*
+!outputs/.gitkeep
+
+*.dcm
+.env
+.mimosa/

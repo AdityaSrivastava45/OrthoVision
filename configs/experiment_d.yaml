@@ -1,0 +1,16 @@
+base_config: attention_mil.yaml
+experiment:
+  name: experiment_d_report_guided
+model:
+  report_guidance:
+    model_name: sentence-transformers/all-MiniLM-L6-v2
+    projection_dim: 256
+    max_length: 256
+    temperature: 0.07
+    lambda_alignment: 0.1
+training:
+  checkpoint_dir: experiments/checkpoints/experiment_d
+split:
+  output_dir: experiments/splits/experiment_d
+output:
+  predictions_dir: experiments/predictions/experiment_d

@@ -1,0 +1,14 @@
+base_config: attention_mil.yaml
+experiment:
+  name: experiment_b_attention
+model:
+  attention_mil:
+    use_plane_embeddings: false
+training:
+  checkpoint_dir: experiments/checkpoints/experiment_b
+split:
+  output_dir: experiments/splits/experiment_b
+output:
+  predictions_dir: experiments/predictions/experiment_b
+preprocessing:
+  planes: [Sagittal]

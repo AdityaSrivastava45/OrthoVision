@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900" role="img" aria-labelledby="title desc">
+  <title id="title">OrthoVision final architecture</title>
+  <desc id="desc">MRI DICOM is preprocessed into 2.5D instances, encoded by one DINOv2 Small backbone, pooled by label-specific attention with plane embeddings, then classified for twelve abnormalities. Radiology reports guide training only.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f5f8fc"/><stop offset="1" stop-color="#e8f0f8"/></linearGradient>
+    <filter id="shadow" x="-10%" y="-10%" width="120%" height="130%"><feDropShadow dx="0" dy="8" stdDeviation="10" flood-color="#20354a" flood-opacity=".12"/></filter>
+    <marker id="arrow" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto"><path d="M1 1l9 5-9 5" fill="none" stroke="#45627d" stroke-width="2"/></marker>
+    <style>
+      text{font-family:Inter,'Segoe UI',Arial,sans-serif;fill:#183047}.title{font-size:38px;font-weight:700}.sub{font-size:19px;fill:#52697e}.box{filter:url(#shadow);stroke-width:2}.boxTitle{font-size:21px;font-weight:700}.boxSub{font-size:15px;fill:#52697e}.arrow{stroke:#45627d;stroke-width:3;fill:none;marker-end:url(#arrow)}.trainArrow{stroke:#8a6bb4;stroke-width:3;stroke-dasharray:9 7;fill:none;marker-end:url(#arrow)}.small{font-size:14px;fill:#52697e}.badge{font-size:13px;font-weight:700;letter-spacing:.5px}
+    </style>
+  </defs>
+  <rect width="1600" height="900" rx="30" fill="url(#bg)"/>
+  <text x="800" y="78" text-anchor="middle" class="title">OrthoVision · MRI-only inference with report-guided training</text>
+  <text x="800" y="112" text-anchor="middle" class="sub">Explainable multimodal AI for 12-label knee MRI analysis</text>
+
+  <rect x="100" y="220" width="230" height="130" rx="20" fill="#fff" stroke="#9bb5ca" class="box"/>
+  <text x="215" y="269" text-anchor="middle" class="boxTitle">Knee MRI DICOM</text>
+  <text x="215" y="301" text-anchor="middle" class="boxSub">study + available series</text>
+  <text x="215" y="325" text-anchor="middle" class="boxSub">sagittal · coronal · axial</text>
+
+  <rect x="405" y="220" width="245" height="130" rx="20" fill="#fff" stroke="#88b8c7" class="box"/>
+  <text x="527" y="269" text-anchor="middle" class="boxTitle">2.5D preprocessing</text>
+  <text x="527" y="301" text-anchor="middle" class="boxSub">ordered neighboring slices</text>
+  <text x="527" y="325" text-anchor="middle" class="boxSub">normalize · resize · sample</text>
+
+  <rect x="725" y="220" width="250" height="130" rx="20" fill="#eaf2ff" stroke="#6e91c5" class="box"/>
+  <text x="850" y="269" text-anchor="middle" class="boxTitle">Official DINOv2-S/14</text>
+  <text x="850" y="301" text-anchor="middle" class="boxSub">shared frozen backbone</text>
+  <text x="850" y="325" text-anchor="middle" class="boxSub">384-D instance embeddings</text>
+
+  <rect x="1050" y="220" width="245" height="130" rx="20" fill="#e9f7f1" stroke="#71b49a" class="box"/>
+  <text x="1172" y="269" text-anchor="middle" class="boxTitle">Plane-aware instances</text>
+  <text x="1172" y="301" text-anchor="middle" class="boxSub">learned plane embeddings</text>
+  <text x="1172" y="325" text-anchor="middle" class="boxSub">variable N · masked padding</text>
+
+  <path d="M330 285h65M650 285h75M975 285h75" class="arrow"/>
+
+  <rect x="1050" y="480" width="245" height="140" rx="20" fill="#fff4e8" stroke="#d9a35d" class="box"/>
+  <text x="1172" y="530" text-anchor="middle" class="boxTitle">Label-specific attention</text>
+  <text x="1172" y="562" text-anchor="middle" class="boxSub">shared projection + 12 queries</text>
+  <text x="1172" y="588" text-anchor="middle" class="boxSub">attention evidence per label</text>
+
+  <rect x="725" y="480" width="250" height="140" rx="20" fill="#fff" stroke="#9bb5ca" class="box"/>
+  <text x="850" y="530" text-anchor="middle" class="boxTitle">12 independent logits</text>
+  <text x="850" y="562" text-anchor="middle" class="boxSub">NaN-aware binary objectives</text>
+  <text x="850" y="588" text-anchor="middle" class="boxSub">MRI-only probabilities</text>
+  <path d="M1172 350v120M1050 550h-75" class="arrow"/>
+
+  <rect x="405" y="480" width="245" height="140" rx="20" fill="#f2edff" stroke="#a18bcf" class="box"/>
+  <text x="527" y="530" text-anchor="middle" class="boxTitle">Report guidance</text>
+  <text x="527" y="562" text-anchor="middle" class="boxSub">frozen MiniLM encoder</text>
+  <text x="527" y="588" text-anchor="middle" class="boxSub">contrastive alignment · train only</text>
+  <path d="M650 550 C760 405, 930 405, 1050 550" class="trainArrow"/>
+  <rect x="405" y="655" width="245" height="35" rx="17" fill="#7254a6"/>
+  <text x="527" y="678" text-anchor="middle" class="badge" fill="#fff" style="fill:#fff">REPORT OMITTED AT INFERENCE</text>
+
+  <rect x="725" y="700" width="570" height="76" rx="18" fill="#fff" stroke="#c4d2de" stroke-width="1.5"/>
+  <text x="1010" y="733" text-anchor="middle" class="small">Attention rankings are model evidence visualizations, not definitive clinical localization.</text>
+  <text x="1010" y="757" text-anchor="middle" class="small">Ablations: A mean · B attention · C multi-plane · D report-guided training</text>
+</svg>
