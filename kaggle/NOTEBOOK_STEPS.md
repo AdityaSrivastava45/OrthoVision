@@ -1,96 +1,57 @@
-# OrthoVision on Kaggle — exact notebook steps
+# OrthoVision on Kaggle — training via the pushed kernel
 
-Trains the **existing** OrthoVision architecture (frozen DINOv2-S/14 + label-specific
-attention MIL = experiment C) on the RSNA Knee Abnormality Detection dataset mounted
-as a notebook input. Nothing in the ML code is rewritten; `kaggle/rsna_training.py`
-locates the mount, verifies the data contract, and calls `orthovision.train.train`.
+Training runs on Kaggle GPU infrastructure through a **pushed kernel** (no manual
+notebook creation needed):
+**https://www.kaggle.com/code/adityasrivastava45/orthovision-rsna-training**
 
-## 1. Create the notebook
+The kernel attaches the RSNA Knee Abnormality Detection competition data, clones this
+repo, and runs `kaggle/rsna_training.py` four times sequentially in one session,
+sharing the DICOM header scan and preprocessing cache (in `/kaggle/tmp`):
 
-1. kaggle.com → **Create → New Notebook**.
-2. **Settings → Accelerator**: GPU T4 x2 *or* P100.
-3. **Settings → Internet**: **ON** (required: `torch.hub` clones the DINOv2 repo from
-   GitHub on first model build; weights download from dl.fbaipublicfiles.com).
-4. **Add Input → Datasets**: search and add *RSNA Knee Abnormality Detection* (your
-   dataset). It mounts under `/kaggle/input/<dataset-slug>/`.
+| Run | Experiment | Configuration |
+|---|---|---|
+| `run_c` | **C** (priority) | multi-plane, label-specific attention MIL |
+| `run_b` | **B** | sagittal, attention MIL, no plane embeddings |
+| `run_a` | **A** | sagittal, mean pooling |
+| `run_d` | **D** | C + frozen MiniLM report-guided alignment (train-time only) |
 
-## 2. Get the OrthoVision repo into the notebook
+Each run writes `/kaggle/working/run_<exp>/orthovision_kaggle_output.zip` containing
+best/last checkpoints, the exact config, evaluation JSON (macro/per-label ROC-AUC &
+PR-AUC + history), validation predictions CSV, split CSVs, and hardware/label reports.
 
-Either (a) upload the repo as a second Kaggle dataset and unzip it in cell 1, or
-(b) push to GitHub and clone:
+## Re-run or extend
 
-```python
-!git clone https://github.com/<you>/OrthoVision.git /kaggle/working/OrthoVision
-```
-
-## 3. Install the repo (cell 2)
-
-```python
-!cd /kaggle/working/OrthoVision && pip install -e . -q
-```
-
-torch/torchvision/pandas/pydicom are preinstalled on Kaggle; `pip install -e .` keeps
-the satisfied versions.
-
-## 4. Run the training entry point (cell 3)
-
-```python
-!python /kaggle/working/OrthoVision/kaggle/rsna_training.py \
-    --input /kaggle/input \
-    --repo-root /kaggle/working/OrthoVision \
-    --work-dir /kaggle/working \
-    --time-budget-min 480
-```
-
-The script prints eight sections: resources → mounted layout → ID verification →
-label census → split feasibility → experiment config → training → artifact export.
-Only **studies that actually have structured labels and DICOM files on disk** are
-trained on (the table has 58 labeled of 4,407 studies); missing labels stay NaN and
-are never converted to negatives.
-
-Useful flags:
-
-| Flag | Effect |
-|---|---|
-| `--epochs 12` | longer run (default 8, early-stopping patience 5) |
-| `--planes Sagittal` | 1/3 of the instances per study if time is short |
-| `--max-labeled 20` | smoke train on a capped subset |
-| `--dinov2-weights /kaggle/input/<weights>/dinov2_vits14_pretrain.pth` | offline weights (Internet can stay ON; hub repo still cloned) |
-| `--skip-training` | inspection + config only |
-
-## 5. Export artifacts
-
-At the end the script writes `/kaggle/working/orthovision_kaggle_output.zip`
-(shown in the notebook **Output** tab → download). It contains:
-
-- `checkpoint/best_model.pt`, `checkpoint/last_model.pt` (weights + model/training
-  config + preprocessing metadata, loadable by the local demo and `orthovision.infer`)
-- `kaggle_experiment_c.yaml` (exact configuration used)
-- `validation_predictions.csv` (per labeled study-label pair: y_true, prob, pred —
-  genuine numbers evaluated from the saved checkpoint)
-- `predictions/evaluation.json` (macro/per-label ROC-AUC and PR-AUC, training history)
-- `split/train.csv`, `split/val.csv` (patient-aware split actually used)
-- `dicom_headers.csv`, `label_report.json`, `hardware_report.json`
-
-## 6. Use the checkpoint in the local demo
-
-Copy `best_model.pt` anywhere locally (e.g.
-`OrthoVision/experiments/checkpoints/kaggle_experiment_c/best_model.pt`), then:
+From this repo root (requires `kaggle auth login` once):
 
 ```powershell
-streamlit run app.py
+kaggle kernels push -p kaggle/kernel          # upload current code + notebook
+kaggle kernels status adityasrivastava45/orthovision-rsna-training
+kaggle kernels output adityasrivastava45/orthovision-rsna-training -p outputs/kaggle_kernel_output
 ```
 
-point "Checkpoint file path" at it (or upload it in the app), select one of the five
-local studies, and run MRI-only inference. The app reads architecture/attention
-settings from the checkpoint itself, so a Kaggle-trained checkpoint works unchanged.
+Kernel settings live in `kaggle/kernel/kernel-metadata.json` (T4 GPU, internet ON —
+required for the DINOv2 hub download — competition source attached).
 
-## Honest limitations
+## What the training script guarantees
 
-- **58 labeled studies total** → an 80/20 patient-aware split gives ~46 train / ~12
-  val studies. Metrics are real but from a tiny labeled subset; per-label AUC is
-  undefined wherever a split side has only one class.
-- The remaining ~4,349 studies have **no structured labels** in this table; they are
-  neither trainable targets nor negatives here.
-- First run cost: full-mount header scan (~700k files, a few minutes) + DINOv2 hub
-  download. The header cache is written to `/kaggle/working` and reused on re-runs.
+- Only studies with structured labels **and** DICOM on disk are trained on (58 labeled
+  studies exist in the table; missing labels stay NaN and are masked by the
+  NaN-aware loss — never converted to negatives).
+- Patient-aware split when DICOM PatientID covers the pool (it does for RSNA);
+  leakage check runs automatically.
+- Frozen DINOv2-S/14 backbone; reports are train-time privileged for experiment D
+  only and are never required at inference.
+- No metrics are written unless training and evaluation genuinely completed.
+
+## Local use of the artifacts
+
+```powershell
+# copy best_model.pt into the repo's checkpoint tree, then:
+streamlit run app.py                          # point the app at the checkpoint
+python -m orthovision.infer --checkpoint experiments/checkpoints/kaggle_rsna/best_model.pt \
+    --study-ids <StudyInstanceUID> --data-root data/raw \
+    --series-csv data/raw/train_series.csv --headers-cache outputs/reports/dicom_headers.csv
+```
+
+The `--data-root/--series-csv/--headers-cache` overrides exist because the checkpoint
+records the Kaggle mount paths from training time.

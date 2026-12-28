@@ -29,6 +29,10 @@ python -m compileall -q src tests
 
 Evaluation reports macro/per-label ROC-AUC and PR-AUC; a single-class validation label has undefined AUC. Parameter counts and runtimes are written when experiments run. Checkpoints include weights, model and training configuration, split, dataset paths, preprocessing/normalization settings, label names, and experiment metadata.
 
+## Kaggle GPU training
+
+The RSNA competition data is trained on Kaggle via a pushed kernel that runs experiments C, B, A and D sequentially on one GPU session, sharing the DICOM header scan and preprocessing cache. See [kaggle/NOTEBOOK_STEPS.md](kaggle/NOTEBOOK_STEPS.md) for the kernel URL, artifact layout, and local integration steps.
+
 ## MRI-only inference and explainability
 
 ```powershell
