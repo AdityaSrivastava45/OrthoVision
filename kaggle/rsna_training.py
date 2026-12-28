@@ -113,6 +113,12 @@ def main() -> int:
     ap.add_argument("--time-budget-min", type=float, default=300.0)
     ap.add_argument("--dinov2-weights", default=None, help="Optional local dinov2_vits14_pretrain.pth")
     ap.add_argument("--skip-training", action="store_true", help="Inspection + config only")
+    ap.add_argument("--pooling", choices=["mean", "label_specific_attention"], default="label_specific_attention")
+    ap.add_argument("--no-plane-embeddings", action="store_true", help="Experiment B: attention MIL without plane embeddings")
+    ap.add_argument("--report-guidance", action="store_true", help="Experiment D: frozen MiniLM report alignment (train-time only)")
+    ap.add_argument("--exp-name", default="kaggle_rsna_experiment_c")
+    ap.add_argument("--headers-cache", default=None, help="Shared DICOM header cache (reused when present)")
+    ap.add_argument("--prep-cache", default=None, help="Shared preprocessing cache directory")
     args = ap.parse_args()
 
     repo_root = Path(args.repo_root).resolve()
@@ -159,11 +165,11 @@ def main() -> int:
 
     # ---- 2. Header scan + ID verification ---------------------------------
     section("2. STUDY ID VERIFICATION (train.csv vs DICOM on disk)")
-    header_cache = work / "dicom_headers.csv"
+    header_cache = Path(args.headers_cache) if args.headers_cache else work / "dicom_headers.csv"
     n_dicom = count_dicom_files(mounted["dicom_root"])
     t0 = time.perf_counter()
-    # ponytail: ultra force=not-exists -> always rescan here (mount may change; scan once per session)
-    ensure_header_cache(mounted["dicom_root"], header_cache, num_workers=workers, force=True)
+    # ponytail: ultra always-rescan -> reuse when present (mounts are fixed within a Kaggle session)
+    ensure_header_cache(mounted["dicom_root"], header_cache, num_workers=workers, force=not header_cache.exists())
     scan_seconds = time.perf_counter() - t0
     print(f"header scan: {n_dicom} DICOM files in {scan_seconds:.0f}s "
           f"({scan_seconds / max(n_dicom, 1) * 1000:.1f} ms/file)")
@@ -219,19 +225,23 @@ def main() -> int:
     remaining_min = args.time_budget_min - (time.perf_counter() - started) / 60
     if remaining_min <= 15:
         raise RuntimeError(f"Only {remaining_min:.0f} min left in --time-budget-min; header scan consumed the budget.")
+    attention_mil = {"attention_hidden_dim": 128, "num_labels": 12, "use_plane_embeddings": not args.no_plane_embeddings,
+                     "plane_embed_dim": 16, "num_planes": 3, "attention_temperature": 1.0,
+                     "dropout": 0.0, "entropy_regularization": 0.0, "return_attention": True}
+    report_guidance = {"model_name": "sentence-transformers/all-MiniLM-L6-v2", "projection_dim": 256,
+                       "max_length": 256, "temperature": 0.07, "lambda_alignment": 0.1} if args.report_guidance else None
     cfg = {
-        "experiment": {"name": "kaggle_rsna_experiment_c",
-                       "description": "Frozen DINOv2-S/14 + label-specific attention MIL on RSNA knee labeled subset"},
+        "experiment": {"name": args.exp_name,
+                       "description": "Frozen DINOv2-S/14 + " + args.pooling + " on RSNA knee labeled subset"},
         "model": {
             "dinov2": {"variant": "dinov2_vits14", "pretrained_path": args.dinov2_weights,
                        "freeze_backbone": True, "unfreeze_last_n_blocks": 0, "img_size": 224,
                        "patch_size": 14, "in_chans": 3, "embed_dim": 384, "depth": 12,
                        "num_heads": 6, "mlp_ratio": 4.0, "qkv_bias": True, "drop_path_rate": 0.0},
-            "pooling_type": "label_specific_attention", "pooling_kwargs": {},
-            "attention_mil": {"attention_hidden_dim": 128, "num_labels": 12, "use_plane_embeddings": True,
-                              "plane_embed_dim": 16, "num_planes": 3, "attention_temperature": 1.0,
-                              "dropout": 0.0, "entropy_regularization": 0.0, "return_attention": True},
+            "pooling_type": args.pooling, "pooling_kwargs": {},
+            "attention_mil": attention_mil if args.pooling == "label_specific_attention" else None,
             "num_labels": 12, "classifier_dropout": 0.0,
+            "report_guidance": report_guidance,
         },
         "training": {"learning_rate": 1e-4, "weight_decay": 1e-4, "optimizer": "AdamW",
                      "epochs": args.epochs, "batch_size": batch_size, "grad_accum_steps": 1,
@@ -247,7 +257,7 @@ def main() -> int:
                  "series_csv": str(series_csv), "headers_cache": str(header_cache),
                  "num_workers": workers},
         "preprocessing": {"config_path": str(repo_root / "configs" / "preprocessing.yaml"),
-                          "cache_dir": str(work / "cache_preprocessing")},
+                          "cache_dir": str(Path(args.prep_cache) if args.prep_cache else work / "cache_preprocessing")},
         "output": {"predictions_dir": str(work / "predictions")},
     }
     if args.planes:
@@ -313,7 +323,7 @@ def main() -> int:
     (out_dir / "checkpoint").mkdir(parents=True)
     exported = []
     for src in [checkpoint_dir / "best_model.pt", checkpoint_dir / "last_model.pt", cfg_path,
-                work / "hardware_report.json", work / "label_report.json", header_cache,
+                work / "hardware_report.json", work / "label_report.json", work / "dicom_headers.csv",
                 work / "validation_predictions.csv",
                 Path(cfg["split"]["output_dir"]) / "train.csv", Path(cfg["split"]["output_dir"]) / "val.csv",
                 work / "predictions" / "evaluation.json"]:
