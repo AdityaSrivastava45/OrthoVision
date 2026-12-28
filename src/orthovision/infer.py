@@ -73,8 +73,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--output", default="experiments/predictions/inference.json")
     parser.add_argument("--series-csv", help="Defaults to data/raw/test_series.csv")
     parser.add_argument("--visualizations-dir", default="outputs/reports/visualizations")
+    parser.add_argument("--data-root", help="Override the DICOM root recorded in the checkpoint (e.g. when the checkpoint was trained on another machine)")
+    parser.add_argument("--headers-cache", help="Override the header cache path recorded in the checkpoint")
+    parser.add_argument("--cache-dir", help="Override the preprocessing cache directory")
     args = parser.parse_args(argv)
-    result_path = infer(args.checkpoint, args.study_ids, args.output, args.series_csv, args.visualizations_dir)
+    result_path = infer(args.checkpoint, args.study_ids, args.output, args.series_csv, args.visualizations_dir,
+                        data_root=args.data_root, headers_cache=args.headers_cache, cache_dir=args.cache_dir)
     for result in json.loads(result_path.read_text(encoding="utf-8")):
         print(f"\nStudy: {result['study_uid']}\n{format_prediction_table(result)}")
     print(f"\nPrediction/explanation JSON: {result_path}\nVisualizations: {Path(args.visualizations_dir).resolve()}")
