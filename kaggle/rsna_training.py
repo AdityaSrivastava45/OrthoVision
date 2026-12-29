@@ -52,13 +52,83 @@ def probe_resources() -> dict:
     }
 
 
-def count_dicom_files(root: Path, cap: int = 2_000_000) -> int:
-    n = 0
-    for _, _, files in os.walk(root):
-        n += sum(1 for f in files if f.lower().endswith(".dcm"))
-        if n > cap:
-            return cap
-    return n
+def find_labeled_study_files(series_df: pd.DataFrame, labeled_uids: set, csv_dir: Path, dicom_root: Path):
+    """study_uid -> (scan_roots, dcm_files) for labeled studies, without walking the whole mount."""
+    containers = []
+    for cand in (csv_dir / "train_series", dicom_root / "train_series", csv_dir, dicom_root):
+        if cand.is_dir() and cand not in containers:
+            containers.append(cand)
+    series_by_study: dict = {}
+    for s, ser in zip(series_df["StudyInstanceUID"].astype(str), series_df["SeriesInstanceUID"].astype(str)):
+        if s in labeled_uids:
+            series_by_study.setdefault(s, []).append(ser)
+    result: dict = {}
+    for container in containers:
+        if len(result) == len(labeled_uids):
+            break
+        try:
+            subdirs = {p.name: p for p in container.iterdir() if p.is_dir()}
+        except OSError:
+            continue
+        for sid in sorted(labeled_uids):
+            if sid in result:
+                continue
+            roots, files = [], []
+            if sid in subdirs:
+                roots = [subdirs[sid]]
+                files = sorted(subdirs[sid].rglob("*.dcm"))
+            if not files:
+                for ser in series_by_study.get(sid, []):
+                    if ser in subdirs:
+                        roots.append(subdirs[ser])
+                        files.extend(sorted(subdirs[ser].rglob("*.dcm")))
+            if files:
+                result[sid] = (roots, files)
+    return result
+
+
+def targeted_header_scan(files_by_study: dict, data_root: Path, out_csv: Path, workers: int):
+    """Scan only labeled studies' folders; same CSV format as ensure_header_cache.
+
+    The full-mount scan accumulates every pydicom dataset in memory (~1M files ->
+    OOM-killed on Kaggle); the labeled subset needs a few thousand files only.
+    """
+    from orthovision.data.discovery import discover_dicom_headers
+
+    fields = [
+        "StudyInstanceUID", "SeriesInstanceUID", "SOPInstanceUID", "PatientID",
+        "SeriesDescription", "Modality", "PhotometricInterpretation", "TransferSyntaxUID",
+        "Rows", "Columns", "InstanceNumber", "ImageOrientationPatient", "ImagePositionPatient",
+        "PixelSpacing", "SliceThickness", "SpacingBetweenSlices", "RescaleSlope",
+        "RescaleIntercept", "Laterality", "PatientPosition",
+    ]
+    rows: list = []
+    n_files = n_dicom = 0
+    seen: set = set()
+    for _sid, (roots, _files) in sorted(files_by_study.items()):
+        for root_dir in roots:
+            if root_dir in seen:
+                continue
+            seen.add(root_dir)
+            headers, _issues, counts = discover_dicom_headers(root_dir, num_workers=workers)
+            n_files += counts["files_seen"]
+            n_dicom += counts["dicom_valid"]
+            for h in headers:
+                try:
+                    rel = str(h.path.relative_to(data_root))
+                except ValueError:
+                    rel = str(h.path)
+                row = {"path": rel}
+                for f in fields:
+                    value = h.metadata.get(f)
+                    if isinstance(value, tuple):
+                        value = ";".join(f"{v:.8g}" for v in value)
+                    row[f] = value
+                rows.append(row)
+            del headers
+    out_csv.parent.mkdir(parents=True, exist_ok=True)
+    pd.DataFrame(rows).to_csv(out_csv, index=False)
+    return n_files, n_dicom
 
 
 def find_mounted_dataset(input_root: Path) -> dict:
@@ -127,7 +197,6 @@ def main() -> int:
     work.mkdir(parents=True, exist_ok=True)
 
     from orthovision.data.tabular import LABELS, load_train, load_series, label_statistics
-    from orthovision.preprocessing.discovery import ensure_header_cache
     from orthovision.train import train as orthovision_train
 
     # ---- 0. Resources ------------------------------------------------------
@@ -157,6 +226,7 @@ def main() -> int:
 
     labels_csv = mounted["csvs"]["train.csv"]
     series_csv = mounted["csvs"]["train_series.csv"]
+    csv_dir = labels_csv.parent
     labels_df = load_train(labels_csv)
     series_df = load_series(series_csv)
     print(f"train.csv schema: {list(labels_df.columns)} ({len(labels_df)} rows)")
@@ -164,26 +234,32 @@ def main() -> int:
           f"{series_df['StudyInstanceUID'].nunique()} studies)")
 
     # ---- 2. Header scan + ID verification ---------------------------------
-    section("2. STUDY ID VERIFICATION (train.csv vs DICOM on disk)")
+    section("2. TARGETED HEADER SCAN + ID VERIFICATION (labeled subset)")
     header_cache = Path(args.headers_cache) if args.headers_cache else work / "dicom_headers.csv"
-    n_dicom = count_dicom_files(mounted["dicom_root"])
-    t0 = time.perf_counter()
-    # ponytail: ultra always-rescan -> reuse when present (mounts are fixed within a Kaggle session)
-    ensure_header_cache(mounted["dicom_root"], header_cache, num_workers=workers, force=not header_cache.exists())
-    scan_seconds = time.perf_counter() - t0
-    print(f"header scan: {n_dicom} DICOM files in {scan_seconds:.0f}s "
-          f"({scan_seconds / max(n_dicom, 1) * 1000:.1f} ms/file)")
+    labeled = labels_df[labels_df[list(LABELS)].notna().any(axis=1)].copy()
+    labeled_uids = set(labeled["StudyInstanceUID"].astype(str))
+    csv_studies = set(labels_df["StudyInstanceUID"].astype(str))
+    csv_series = set(series_df["SeriesInstanceUID"].astype(str))
+    print(f"studies in train.csv: {len(csv_studies)} | series in train_series.csv: {len(csv_series)}")
+    print(f"labeled studies (>=1 structured label): {len(labeled_uids)}")
+    if header_cache.exists():
+        print(f"reusing existing header cache: {header_cache}")
+    else:
+        # ponytail: ultra full-mount scan -> labeled-subset scan (full scan OOM-kills: ~1M pydicom datasets in RAM)
+        t0 = time.perf_counter()
+        files_by_study = find_labeled_study_files(series_df, labeled_uids, csv_dir, mounted["dicom_root"])
+        located = sum(1 for _roots, files in files_by_study.values() if files)
+        print(f"located DICOM for {located}/{len(labeled_uids)} labeled studies in {time.perf_counter() - t0:.0f}s")
+        t0 = time.perf_counter()
+        n_files, n_dicom = targeted_header_scan(files_by_study, mounted["dicom_root"], header_cache, workers)
+        print(f"targeted header scan: {n_dicom} valid DICOM of {n_files} files in {time.perf_counter() - t0:.0f}s")
     headers = pd.read_csv(header_cache, dtype={"StudyInstanceUID": str, "SeriesInstanceUID": str})
     available = set(headers["StudyInstanceUID"].dropna().astype(str))
     available_series = set(headers["SeriesInstanceUID"].dropna().astype(str))
-    csv_studies = set(labels_df["StudyInstanceUID"].astype(str))
-    csv_series = set(series_df["SeriesInstanceUID"].astype(str))
-    labeled = labels_df[labels_df[list(LABELS)].notna().any(axis=1)].copy()
-    labeled_uids = set(labeled["StudyInstanceUID"].astype(str))
     pool = sorted(labeled_uids & available)
-    print(f"studies in train.csv: {len(csv_studies)} | DICOM studies on disk: {len(available)} | overlap: {len(csv_studies & available)}")
-    print(f"series in train_series.csv: {len(csv_series)} | DICOM series on disk: {len(available_series)} | overlap: {len(csv_series & available_series)}")
-    print(f"labeled studies (>=1 structured label): {len(labeled_uids)} | with DICOM on disk: {len(pool)}")
+    print(f"labeled studies with DICOM headers on disk: {len(pool)}")
+    labeled_series = set(series_df[series_df["StudyInstanceUID"].astype(str).isin(pool)]["SeriesInstanceUID"].astype(str))
+    print(f"their series in train_series.csv: {len(labeled_series)} | with DICOM headers: {len(available_series & labeled_series)}")
     missing = sorted(labeled_uids - available)
     if missing:
         print(f"WARNING: {len(missing)} labeled studies have no DICOM on disk; they are excluded (never imputed): {missing[:5]}...")
