@@ -15,6 +15,9 @@ data/external/
 outputs/*
 !outputs/.gitkeep
 
+# Trained model binaries (large; kept locally + in run archives)
+experiments/
+
 *.dcm
 .env
 .mimosa/

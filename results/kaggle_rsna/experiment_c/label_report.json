@@ -1,0 +1,149 @@
+{
+  "stats": [
+    {
+      "label": "ACL",
+      "total": 4407,
+      "labeled": 58,
+      "positive": 24,
+      "negative": 34,
+      "missing": 4349,
+      "prevalence_labeled": 0.41379310344827586,
+      "positive_values": [
+        1.0
+      ]
+    },
+    {
+      "label": "MCL",
+      "total": 4407,
+      "labeled": 58,
+      "positive": 9,
+      "negative": 49,
+      "missing": 4349,
+      "prevalence_labeled": 0.15517241379310345,
+      "positive_values": [
+        1.0
+      ]
+    },
+    {
+      "label": "Medial Meniscus",
+      "total": 4407,
+      "labeled": 58,
+      "positive": 26,
+      "negative": 32,
+      "missing": 4349,
+      "prevalence_labeled": 0.4482758620689655,
+      "positive_values": [
+        1.0
+      ]
+    },
+    {
+      "label": "Lateral Meniscus",
+      "total": 4407,
+      "labeled": 58,
+      "positive": 23,
+      "negative": 35,
+      "missing": 4349,
+      "prevalence_labeled": 0.39655172413793105,
+      "positive_values": [
+        1.0
+      ]
+    },
+    {
+      "label": "Medial OA",
+      "total": 4407,
+      "labeled": 58,
+      "positive": 15,
+      "negative": 43,
+      "missing": 4349,
+      "prevalence_labeled": 0.25862068965517243,
+      "positive_values": [
+        1.0
+      ]
+    },
+    {
+      "label": "Lateral OA",
+      "total": 4407,
+      "labeled": 58,
+      "positive": 11,
+      "negative": 47,
+      "missing": 4349,
+      "prevalence_labeled": 0.1896551724137931,
+      "positive_values": [
+        1.0
+      ]
+    },
+    {
+      "label": "PF OA",
+      "total": 4407,
+      "labeled": 58,
+      "positive": 21,
+      "negative": 37,
+      "missing": 4349,
+      "prevalence_labeled": 0.3620689655172414,
+      "positive_values": [
+        1.0
+      ]
+    },
+    {
+      "label": "Effusion",
+      "total": 4407,
+      "labeled": 58,
+      "positive": 35,
+      "negative": 23,
+      "missing": 4349,
+      "prevalence_labeled": 0.603448275862069,
+      "positive_values": [
+        1.0
+      ]
+    },
+    {
+      "label": "Synovitis",
+      "total": 4407,
+      "labeled": 58,
+      "positive": 27,
+      "negative": 31,
+      "missing": 4349,
+      "prevalence_labeled": 0.46551724137931033,
+      "positive_values": [
+        1.0
+      ]
+    },
+    {
+      "label": "Baker's",
+      "total": 4407,
+      "labeled": 58,
+      "positive": 12,
+      "negative": 46,
+      "missing": 4349,
+      "prevalence_labeled": 0.20689655172413793,
+      "positive_values": [
+        1.0
+      ]
+    },
+    {
+      "label": "Contusion",
+      "total": 4407,
+      "labeled": 58,
+      "positive": 19,
+      "negative": 39,
+      "missing": 4349,
+      "prevalence_labeled": 0.3275862068965517,
+      "positive_values": [
+        1.0
+      ]
+    },
+    {
+      "label": "Fracture",
+      "total": 4407,
+      "labeled": 58,
+      "positive": 18,
+      "negative": 40,
+      "missing": 4349,
+      "prevalence_labeled": 0.3103448275862069,
+      "positive_values": [
+        1.0
+      ]
+    }
+  ],
+  "note": "NaN = unlabeled; preserved as NaN end-to-end (NaN-aware BCE loss), never converted to negatives."
+}

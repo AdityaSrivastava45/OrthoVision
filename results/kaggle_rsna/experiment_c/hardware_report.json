@@ -1,0 +1,17 @@
+{
+  "gpus": [
+    {
+      "name": "Tesla T4",
+      "vram_gb": 14.6
+    },
+    {
+      "name": "Tesla T4",
+      "vram_gb": 14.6
+    }
+  ],
+  "ram_gb": 31.3,
+  "cpu_count": 4,
+  "torch": "2.11.0+cu130",
+  "cuda_available": true,
+  "elapsed_note": "Session wall clock is limited by Kaggle; this script enforces its own time budget."
+}

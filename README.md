@@ -36,7 +36,7 @@ The RSNA competition data is trained on Kaggle via a pushed kernel that runs exp
 ## MRI-only inference and explainability
 
 ```powershell
-python -m orthovision.infer --checkpoint experiments/checkpoints/experiment_c/best_model.pt --study-ids <StudyInstanceUID>
+python -m orthovision.infer --checkpoint experiments/checkpoints/kaggle_rsna/experiment_c/best_model.pt --study-ids <StudyInstanceUID> --data-root data/raw --series-csv data/raw/train_series.csv --headers-cache outputs/reports/dicom_headers.csv
 ```
 
 Inference defaults to `data/raw/test_series.csv`; pass `--series-csv` to override. It prints an `Abnormality | Probability` table, writes JSON probabilities and attention provenance, and creates `predictions.png`, `attention_overview.png`, and a highest-probability-label slice montage under `outputs/reports/visualizations/<StudyInstanceUID>/` when attention MIL is enabled.
@@ -51,4 +51,6 @@ Select a local DICOM study or upload a study ZIP, point at a trained checkpoint 
 
 ## Results and limitations
 
-See [final results](outputs/reports/FINAL_RESULTS.md), [CSV table](outputs/reports/final_results.csv), [architecture diagram](docs/architecture.svg), and the [project report](docs/FINAL_PROJECT_REPORT.md). The current local scan has five DICOM studies and zero overlap with the 58 structured-label studies in `train.csv`, so no real experiment, validation metric, or trained checkpoint is available. DICOM acquisition/encoding varies, labels are sparse and imbalanced, attention is not clinical localization, CPU/GPU requirements can be substantial, and external validation has not been performed. Experiment C is the primary MRI-only architecture by design; empirical comparisons are pending labeled DICOM data.
+**Trained on the real RSNA labeled data (Kaggle GPU, 2026-12-29):** all four experiments A–D ran on the 58 structured-label studies (46 train / 12 val, patient-aware split, missing labels masked — never negatives). Genuine validation macro ROC-AUC: **C 0.523 · B 0.560 · A 0.494 · D 0.524** — near-chance, as expected from 46 training studies with a frozen backbone; this demonstrates the pipeline end-to-end, not a clinically useful model. Full tables, per-label metrics, loss curves, and limitations: [results/kaggle_rsna/RESULTS.md](results/kaggle_rsna/RESULTS.md). Trained checkpoints live in `experiments/checkpoints/kaggle_rsna/<exp>/` (local; too large for git) and in the run archives under `outputs/kaggle_kernel_output3/`.
+
+Earlier EDA-only results remain in [outputs/reports/FINAL_RESULTS.md](outputs/reports/FINAL_RESULTS.md); see also the [architecture diagram](docs/architecture.svg) and the [project report](docs/FINAL_PROJECT_REPORT.md). DICOM acquisition/encoding varies, labels are sparse and imbalanced, attention is not clinical localization, and external validation has not been performed.

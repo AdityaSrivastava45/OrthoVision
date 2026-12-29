@@ -1,0 +1,191 @@
+{
+  "experiment": "kaggle_rsna_experiment_c",
+  "history": {
+    "best_macro_auc": 0.5269538139329807,
+    "best_epoch": 0,
+    "total_time": 57.42807173728943,
+    "history": {
+      "train_loss": [
+        0.9794043898582458,
+        0.9580036054054896,
+        0.9431696186463038,
+        0.9309528023004532,
+        0.925978347659111,
+        0.9213900119066238
+      ],
+      "val_loss": [
+        1.0226122538248699,
+        1.0063759088516235,
+        0.9980069398880005,
+        0.9942302902539571,
+        0.9928841988245646,
+        0.9923156102498373
+      ],
+      "val_macro_auc": [
+        0.5269538139329807,
+        0.5192184744268077,
+        0.5168375220458553,
+        0.5173032407407407,
+        0.5187169312169312,
+        0.5202601410934744
+      ],
+      "val_per_label_auc": [
+        {
+          "ACL": 0.5714285714285715,
+          "MCL": 0.15000000000000002,
+          "Medial Meniscus": 0.5714285714285714,
+          "Lateral Meniscus": 0.3055555555555555,
+          "Medial OA": 0.75,
+          "Lateral OA": 0.7777777777777777,
+          "PF OA": 0.5714285714285714,
+          "Effusion": 0.4444444444444445,
+          "Synovitis": 0.5714285714285714,
+          "Baker's": 0.7037037037037037,
+          "Contusion": 0.34375,
+          "Fracture": 0.5625
+        },
+        {
+          "ACL": 0.5714285714285714,
+          "MCL": 0.09999999999999998,
+          "Medial Meniscus": 0.5714285714285714,
+          "Lateral Meniscus": 0.3055555555555555,
+          "Medial OA": 0.75,
+          "Lateral OA": 0.7037037037037037,
+          "PF OA": 0.5571428571428572,
+          "Effusion": 0.4444444444444445,
+          "Synovitis": 0.5857142857142856,
+          "Baker's": 0.7037037037037037,
+          "Contusion": 0.34375,
+          "Fracture": 0.59375
+        },
+        {
+          "ACL": 0.5714285714285715,
+          "MCL": 0.09999999999999998,
+          "Medial Meniscus": 0.5714285714285714,
+          "Lateral Meniscus": 0.3055555555555555,
+          "Medial OA": 0.75,
+          "Lateral OA": 0.7037037037037037,
+          "PF OA": 0.5285714285714286,
+          "Effusion": 0.4444444444444445,
+          "Synovitis": 0.5857142857142856,
+          "Baker's": 0.7037037037037037,
+          "Contusion": 0.34375,
+          "Fracture": 0.59375
+        },
+        {
+          "ACL": 0.5714285714285714,
+          "MCL": 0.04999999999999999,
+          "Medial Meniscus": 0.5714285714285714,
+          "Lateral Meniscus": 0.3055555555555555,
+          "Medial OA": 0.78125,
+          "Lateral OA": 0.7037037037037037,
+          "PF OA": 0.5714285714285715,
+          "Effusion": 0.4444444444444445,
+          "Synovitis": 0.5857142857142856,
+          "Baker's": 0.6851851851851852,
+          "Contusion": 0.34375,
+          "Fracture": 0.59375
+        },
+        {
+          "ACL": 0.5714285714285714,
+          "MCL": 0.04999999999999999,
+          "Medial Meniscus": 0.5714285714285714,
+          "Lateral Meniscus": 0.3055555555555555,
+          "Medial OA": 0.78125,
+          "Lateral OA": 0.6851851851851851,
+          "PF OA": 0.5714285714285715,
+          "Effusion": 0.4814814814814815,
+          "Synovitis": 0.5714285714285714,
+          "Baker's": 0.6666666666666667,
+          "Contusion": 0.34375,
+          "Fracture": 0.625
+        },
+        {
+          "ACL": 0.5714285714285714,
+          "MCL": 0.04999999999999999,
+          "Medial Meniscus": 0.5714285714285714,
+          "Lateral Meniscus": 0.3055555555555555,
+          "Medial OA": 0.78125,
+          "Lateral OA": 0.7037037037037037,
+          "PF OA": 0.5714285714285715,
+          "Effusion": 0.4814814814814815,
+          "Synovitis": 0.5714285714285714,
+          "Baker's": 0.6666666666666667,
+          "Contusion": 0.34375,
+          "Fracture": 0.625
+        }
+      ],
+      "learning_rate": [
+        0.0001,
+        0.0001,
+        0.0001,
+        9.336825748732972e-05,
+        7.525e-05,
+        5.0499999999999994e-05
+      ]
+    }
+  },
+  "macro_roc_auc": 0.5227871472663139,
+  "per_label_roc_auc": {
+    "ACL": 0.5714285714285714,
+    "MCL": 0.09999999999999998,
+    "Medial Meniscus": 0.5714285714285714,
+    "Lateral Meniscus": 0.3055555555555555,
+    "Medial OA": 0.75,
+    "Lateral OA": 0.7777777777777777,
+    "PF OA": 0.5714285714285714,
+    "Effusion": 0.4444444444444445,
+    "Synovitis": 0.5714285714285714,
+    "Baker's": 0.7037037037037037,
+    "Contusion": 0.34375,
+    "Fracture": 0.5625
+  },
+  "valid_labels": [
+    "ACL",
+    "MCL",
+    "Medial Meniscus",
+    "Lateral Meniscus",
+    "Medial OA",
+    "Lateral OA",
+    "PF OA",
+    "Effusion",
+    "Synovitis",
+    "Baker's",
+    "Contusion",
+    "Fracture"
+  ],
+  "valid_studies_per_label": {
+    "ACL": 12,
+    "MCL": 12,
+    "Medial Meniscus": 12,
+    "Lateral Meniscus": 12,
+    "Medial OA": 12,
+    "Lateral OA": 12,
+    "PF OA": 12,
+    "Effusion": 12,
+    "Synovitis": 12,
+    "Baker's": 12,
+    "Contusion": 12,
+    "Fracture": 12
+  },
+  "macro_pr_auc": 0.5350996739885628,
+  "per_label_pr_auc": {
+    "ACL": 0.530952380952381,
+    "MCL": 0.1388888888888889,
+    "Medial Meniscus": 0.6540043290043289,
+    "Lateral Meniscus": 0.44970538720538716,
+    "Medial OA": 0.65,
+    "Lateral OA": 0.6805555555555556,
+    "PF OA": 0.530952380952381,
+    "Effusion": 0.7159531826198493,
+    "Synovitis": 0.7576839826839827,
+    "Baker's": 0.44285714285714284,
+    "Contusion": 0.4708333333333333,
+    "Fracture": 0.3988095238095238
+  },
+  "training_seconds": 57.42807173728943,
+  "inference_seconds": 1.453791757999852,
+  "parameter_count": 22127804,
+  "trainable_parameter_count": 71228,
+  "checkpoint": "/kaggle/working/run_c/checkpoints/best_model.pt"
+}
